@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WS Shop — Container</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #F7F8F6; color: #1B3A2D; }
+    .container-header {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8E4;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .container-header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .container-header span {
+      font-size: 0.75rem;
+      color: #9EB5A8;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    #app-root { min-height: calc(100vh - 60px); }
+    .loading-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 50vh;
+      color: #5C7369;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container-header">
+    <h1>WS Shop</h1>
+    <span>Container Shell</span>
+  </div>
+  <div id="app-root">
+    <div class="loading-indicator">Carregando aplicação...</div>
+  </div>
+
+  <script>
+    (function () {
+      var isDev = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      var script = document.createElement("script");
+      script.type = "module";
+
+      if (isDev) {
+        script.src = "http://localhost:3000/src/main.jsx";
+      } else {
+        var manifestUrl = "/dist/.vite/manifest.json";
+        fetch(manifestUrl)
+          .then(function (res) { return res.json(); })
+          .then(function (manifest) {
+            var entry = manifest["src/main.jsx"];
+            if (entry) {
+              script.src = "/dist/" + entry.file;
+              document.body.appendChild(script);
+            }
+          })
+          .catch(function () {
+            document.getElementById("app-root").innerHTML =
+              '<div class="loading-indicator">Erro ao carregar a aplicação.</div>';
+          });
+        return;
+      }
+
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
