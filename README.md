@@ -1,240 +1,110 @@
-# Teste Técnico — Desenvolvedor Fullstack Python + React (Júnior/Pleno)
+# WS Shop — Mini E-commerce
 
-Empresa: Wise Sales
-Nível: Júnior / Pleno (mesmo teste, avaliação pela qualidade da entrega)
-Tempo estimado: 3 a 4 horas
-Prazo de entrega: 7 dias corridos
-Entrega: repositório público no GitHub
+Mini e-commerce fullstack com catálogo de produtos e carrinho de compras, desenvolvido como teste técnico para a Wise Sales. Aplicação com backend em Python (FastAPI) e frontend em React (Vite), com banco PostgreSQL.
 
----
+## Funcionalidades implementadas
 
-## Sobre a Wise Sales
+### Backend
+- Catálogo de produtos com filtro por categoria
+- Carrinho de compras completo (adicionar, atualizar, remover itens)
+- Sistema de cupons de desconto (percentual e valor fixo)
+- Validações de estoque, expiração de cupom e regras de negócio
+- Documentação automática da API via OpenAPI (Swagger UI + ReDoc)
+- Arquitetura N-layered (routes → services → repositories)
+- Connection pooling com psycopg2 ThreadedConnectionPool
+- Migrações de banco com Alembic
 
-A Wise Sales trabalha com vendas inteligentes. A stack do dia a dia é Python serverless no backend e React no frontend. Este teste simula um cenário próximo dessa rotina, cobrindo backend e frontend em partes iguais.
+### Frontend
+- Catálogo com grid responsivo e filtros por categoria
+- Skeleton loading durante carregamento de dados
+- Carrinho com controles de quantidade e feedback visual
+- Aplicação e remoção de cupons de desconto
+- Badge de estoque (fora de estoque, últimas unidades)
+- Atualização otimista na interface
+- Identidade visual inspirada na Wise Sales
 
-Júnior e pleno fazem o mesmo teste. A diferença está na entrega: esperamos que pleno entregue mais funcionalidades, código melhor organizado, tratamento de erros mais completo e alguns diferenciais. Júnior deve focar em entregar o que é obrigatório, com clareza e código funcional.
+### Diferenciais
+- Container + Bundle dinâmico (Vanilla JS carregando bundle React)
+- Docker Compose completo (db + backend + frontend)
+- CI/CD com GitHub Actions (lint + testes com cobertura)
+- Testes com cobertura >= 80% no backend e suite completa no frontend
 
-### Sobre o uso de IA
+## Tecnologias utilizadas e por quê
 
-O uso de ferramentas de IA (Copilot, ChatGPT, Claude, etc.) é permitido. Porém, na entrevista técnica, o time da Wise Sales vai perguntar sobre o que você fez e por que fez de determinada forma. Saber explicar cada decisão é parte da avaliação. Usar IA sem entender o resultado é pior do que não usar.
+| Tecnologia | Motivo |
+|---|---|
+| **FastAPI** | Framework moderno, async-ready, com validação automática via Pydantic e documentação OpenAPI nativa. Mais performático que Flask para APIs REST. |
+| **psycopg2 raw SQL** | Controle total sobre as queries, sem overhead de ORM. ThreadedConnectionPool para reutilização eficiente de conexões. |
+| **Alembic** | Padrão da indústria para migrações em Python, mesmo sem SQLAlchemy models. Permite versionamento do schema de forma declarativa. |
+| **Pydantic** | Validação e serialização de dados com type hints nativos. Integrado ao FastAPI para validação automática de requests/responses. |
+| **React 18 + Vite** | Vite oferece HMR instantâneo e builds rápidos. React 18 com hooks e Context API cobre todas as necessidades sem overhead. |
+| **Tailwind CSS** | Utility-first CSS permite construir UI customizada rapidamente sem CSS modules ou styled-components. Resultado final é mais leve. |
+| **Context API** | Para o escopo deste projeto, Context + useReducer/useState é suficiente. Zustand ou Redux seriam over-engineering para um carrinho simples. |
+| **Vitest** | Compatível nativamente com Vite, mesma config, setup mínimo. Mais rápido que Jest para projetos Vite. |
+| **Ruff** | Linter Python extremamente rápido (escrito em Rust), substitui flake8/isort/black num único tool. |
 
----
+## Instalação e execução
 
-## Setup inicial
-
-### Pré-requisitos
-
-- Docker e Docker Compose
-- Python 3.11+
-- Node.js 18+
-
-### Subindo o banco de dados
+### Opção 1: Docker Compose (recomendado)
 
 ```bash
 cp .env.example .env
-docker compose up -d
+docker compose up --build
 ```
 
-O PostgreSQL sobe na porta 5432 com os dados de seed já carregados. O script `seed.sql` cria as tabelas (`products`, `coupons`, `cart_items`) e insere os dados iniciais automaticamente.
+Acesse:
+- Frontend: http://localhost:3000
+- API Docs: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
-### Verificando se o seed funcionou
+### Opção 2: Manual
 
+**Pré-requisitos:** Python 3.11+, Node 18+, PostgreSQL rodando (via `docker compose up db`)
+
+**Backend:**
 ```bash
-docker compose exec db psql -U wisesales -c "SELECT name, stock FROM products ORDER BY id;"
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cd .. && cp .env.example .env
+cd backend && uvicorn src.main:app --reload --port 8000
 ```
 
-Você deve ver 6 produtos. Se não ver, verifique os logs com `docker compose logs db`.
-
-### Variáveis de ambiente
-
-O `.env.example` tem as credenciais do banco:
-
-```
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=wisesales
-DB_USER=wisesales
-DB_PASSWORD=wisesales123
+**Frontend:**
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-### O que já vem pronto
-
-| Arquivo | O que faz |
-|---------|-----------|
-| `docker-compose.yml` | Sobe PostgreSQL 16 com seed automático |
-| `seed.sql` | Cria tabelas e insere produtos + cupons |
-| `.env.example` | Credenciais do banco |
-
-### O que você precisa criar
-
-Todo o código backend e frontend. A estrutura é livre, mas sugerimos:
-
-```
-/
-├── backend/
-│   ├── src/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   └── repositories/
-│   ├── tests/
-│   ├── alembic/
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   └── package.json
-├── docker-compose.yml
-├── seed.sql
-└── .env
+**Testes:**
+```bash
+cd backend && pytest tests/ --cov=src --cov-fail-under=80
+cd frontend && npx vitest run
 ```
 
----
+## Decisões técnicas relevantes
 
-## Projeto: Mini E-commerce — Catálogo + Carrinho de Compras
+**Arquitetura N-layered:** Separação clara entre routes (HTTP), services (regras de negócio) e repositories (acesso a dados). Cada camada tem responsabilidade única, facilitando testes unitários — os services podem ser testados com mocks dos repositories sem precisar de banco real.
 
-Desenvolva um mini e-commerce fullstack com catálogo de produtos e carrinho de compras. O backend é a API em Python, o frontend é a interface em React.
+**Connection pooling:** ThreadedConnectionPool do psycopg2 com context manager garante que conexões são reutilizadas e devolvidas ao pool corretamente, mesmo em caso de exceção. Pool inicializado no lifespan do FastAPI.
 
-### Parte 1: Backend Python (50%)
+**Cupom em memória:** O estado do cupom aplicado é mantido em memória no service (não persistido no banco). Decisão pragmática para o escopo do projeto — em produção, seria uma coluna na tabela de sessão/carrinho.
 
-Arquitetura N-layered (service/repository). Python 3.11, psycopg2 com raw SQL queries (sem ORM). Migrações com Alembic.
+**Atualização otimista no frontend:** Ao alterar quantidade no carrinho, a UI atualiza imediatamente e reverte se a API retornar erro. Melhora a percepção de velocidade sem sacrificar consistência.
 
-#### 1. API de Produtos
+**Container + Bundle dinâmico:** O arquivo `frontend/container/index.html` é um shell Vanilla JS que carrega o bundle React em runtime. Em desenvolvimento, aponta para o Vite dev server; em produção, lê o manifest.json e carrega o bundle correto. Simula um cenário real onde um container leve orquestra micro-frontends hospedados em CDN.
 
-- `GET /products` — Lista produtos. Aceita query param `?category=` para filtrar por categoria
-- `GET /products/:id` — Retorna um produto específico com dados completos (incluindo estoque)
+## O que faria diferente com mais tempo
 
-#### 2. API de Carrinho
-
-- `GET /cart` — Retorna o carrinho atual com itens, quantidades, preço unitário, subtotal por item e total geral. Se houver cupom aplicado, mostra o desconto e o total final
-- `POST /cart/items` — Adiciona produto ao carrinho. Body: `{ "product_id": int, "quantity": int }`
-  - Regra: validar que o produto existe e que há estoque suficiente. Se o produto já estiver no carrinho, somar a quantidade (respeitando o estoque)
-- `PATCH /cart/items/:id` — Atualiza a quantidade de um item do carrinho. Body: `{ "quantity": int }`
-  - Regra: validar estoque. Se `quantity` = 0, remover o item
-- `DELETE /cart/items/:id` — Remove um item do carrinho
-
-#### 3. Cupom de desconto
-
-- `POST /cart/coupon` — Aplica um cupom ao carrinho. Body: `{ "code": string }`
-  - Regra: validar que o cupom existe, está ativo e não expirou
-  - Cupons podem ser percentuais (ex: 10% de desconto) ou de valor fixo (ex: R$15 de desconto)
-  - O desconto nunca pode resultar em total negativo (mínimo R$0)
-
-#### Regras gerais do backend
-
-- Validação de dados na entrada de cada endpoint
-- Mensagens de erro claras e status HTTP corretos (400 para validação, 404 para não encontrado, 409 para conflitos)
-- Separação em camadas: routes → services → repositories
-- Connection pooling com psycopg2
-
-### Parte 2: Frontend React (50%)
-
-React + Vite, SPA, JavaScript (sem TypeScript), Tailwind CSS.
-
-#### 1. Página de Catálogo
-
-- Listagem de produtos com nome, preço e imagem placeholder
-- Filtro por categoria (dropdown ou botões)
-- Indicação visual de "fora de estoque" para produtos com estoque 0
-- Botão "Adicionar ao carrinho" (desabilitado se estoque 0)
-
-#### 2. Página de Carrinho
-
-- Lista de itens no carrinho com nome, preço unitário, quantidade e subtotal
-- Controle de quantidade (+ / -) com validação de estoque
-- Botão de remover item
-- Campo para digitar código de cupom e botão para aplicar
-- Exibição do subtotal, desconto (se houver) e total final
-- Mensagem quando o carrinho está vazio
-
-#### 3. Estado global
-
-- Context API para gerenciar o estado do carrinho
-- O estado do carrinho deve persistir entre navegações (não precisa persistir no refresh)
-
-#### Regras gerais do frontend
-
-- Feedback visual nas ações (loading ao adicionar item, mensagem de erro/sucesso)
-- Layout que funcione em desktop e mobile
-- Navegação entre catálogo e carrinho (React Router ou equivalente)
-
-### Requisitos técnicos
-
-- **Backend**: Python 3.11, psycopg2 (raw queries, sem ORM), arquitetura N-layered
-- **Migrações**: Alembic
-- **Frontend**: React + Vite, JavaScript, Tailwind CSS, Context API
-- **Testes backend**: pytest com cobertura mínima de 80%
-- **Testes frontend**: Vitest
-- **Linting**: Ruff (backend), ESLint + Prettier (frontend)
-- **Git**: commits atômicos com mensagens descritivas
-
-### Diferenciais (não obrigatórios)
-
-- Implementar arquitetura container + bundle dinâmico: um container em Vanilla JS que carrega o bundle React via tag `<script>` dinâmica. Isso simula o modelo real da Wise Sales, onde um container leve orquestra o carregamento de bundles hospedados em CDN
-- Testes de integração (além dos unitários)
-- Documentação da API (Swagger, Postman collection, ou seção no README)
-- Docker Compose para subir o projeto completo (backend + frontend + banco)
-- GitHub Actions para rodar testes e linting
-
----
-
-## Critérios de avaliação
-
-| Critério | Peso |
-|----------|------|
-| Funcionamento end-to-end (API + Frontend) | 25% |
-| Qualidade do código (backend e frontend) | 25% |
-| Modelagem de dados e lógica de negócio | 15% |
-| Experiência do usuário (usabilidade) | 15% |
-| Testes (pytest + Vitest) | 10% |
-| README e documentação | 10% |
-
----
-
-## Fluxo do processo
-
-1. Teste take-home: você recebe este repositório, desenvolve a solução e envia o link do seu repositório GitHub em até 7 dias
-2. Avaliação técnica: o código entregue é avaliado com base nos critérios deste documento
-3. Entrevista técnica com a Wise Sales: baseada no projeto entregue, o time avalia raciocínio, entendimento da solução e decisões técnicas
-
----
-
-## Instruções de entrega
-
-Crie um repositório público no GitHub com um `README.md` que contenha: descrição do projeto e funcionalidades implementadas, tecnologias utilizadas e por que as escolheu, instruções de instalação e execução (o projeto precisa rodar seguindo o README), decisões técnicas relevantes e o que faria diferente com mais tempo.
-
-### Prazo
-
-7 dias corridos a partir do recebimento do teste.
-
-### O que valorizamos
-
-Código limpo e organizado importa mais do que quantidade de features. Commits bem escritos mostram como você pensa. README bem feito mostra que você sabe se comunicar tecnicamente. Tratamento de erros, validações e separação de responsabilidades contam bastante. Raw SQL bem escrito e legível conta pontos. O projeto precisa rodar seguindo o README, sem ajustes.
-
-### O que não valorizamos
-
-Over-engineering para o escopo proposto. Código sem tratamento de erros. Repositório com um commit gigante. README genérico ou vazio. Projeto que não roda. Usar ORM quando o requisito é raw SQL.
-
----
-
-## Rubrica de avaliação
-
-| Nota | Classificação | Descrição |
-|------|--------------|-----------|
-| 9-10 | Excelente | Atende todos os requisitos, implementa diferenciais, código exemplar |
-| 7-8 | Bom | Atende os requisitos principais, código organizado, poucas falhas |
-| 5-6 | Satisfatório | Funciona parcialmente, organização básica, precisa de melhorias |
-| 3-4 | Insuficiente | Muitas falhas, código desorganizado, requisitos principais incompletos |
-| 0-2 | Eliminatório | Não funciona, plágio evidente, ou entrega vazia |
-
-Nota mínima para aprovação: 6.0
-
-### Diferenciação Júnior vs Pleno
-
-| Aspecto | Júnior (esperado) | Pleno (esperado) |
-|---------|-------------------|------------------|
-| Funcionalidades | Obrigatórias funcionando | Obrigatórias + diferenciais |
-| Código | Organizado e legível | Bem estruturado, com patterns claros (service/repository) |
-| SQL | Queries funcionais | Queries otimizadas, parametrizadas, sem SQL injection |
-| Erros | Tratamento básico | Tratamento completo com mensagens claras e status HTTP corretos |
-| Testes | Unitários básicos (pytest) | Unitários + integração, mocks, fixtures |
-| Carrinho | Funciona pro caso comum | Lida com edge cases (estoque, cupom expirado, quantidade 0) |
-| Frontend | Funcional, visual básico | Polido, loading states, feedback visual, responsivo |
+- **Testes e2e com Playwright:** Cobrir fluxos completos (adicionar produto → aplicar cupom → verificar total) em browser real
+- **Circuit breaker no connection pool:** Fallback gracioso quando o banco estiver indisponível, com retry exponencial
+- **Lazy loading de imagens:** Intersection Observer para carregar imagens apenas quando visíveis no viewport
+- **Paginação no catálogo:** Cursor-based pagination para escalar com catálogos grandes
+- **Cache de produtos:** Redis ou cache in-memory com TTL para reduzir queries ao banco em dados que mudam pouco
+- **Tratamento de concorrência no estoque:** SELECT FOR UPDATE ou optimistic locking para evitar race conditions em estoque
+- **Autenticação:** JWT com refresh tokens para identificar usuários e persistir carrinhos por sessão
+- **Toast notifications:** Sistema de notificações mais robusto com fila e auto-dismiss
+- **Acessibilidade (a11y):** Aria labels completos, navegação por teclado, contraste WCAG AA
+- **Monitoramento:** Sentry para error tracking, métricas de performance com OpenTelemetry
