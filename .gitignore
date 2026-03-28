@@ -1,7 +1,12 @@
 .env
+frontend/.env
 node_modules/
 __pycache__/
 *.pyc
 .venv/
 dist/
 build/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
